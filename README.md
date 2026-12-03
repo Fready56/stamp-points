@@ -1,2 +1,2 @@
 # stamp-points
-All in one course help for teachers
+All in one info for students

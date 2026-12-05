@@ -46,6 +46,7 @@ details.per summary{cursor:pointer;font-weight:600}
 <div class="card" id="res" hidden="">
 <div class="mute">Student</div><div class="name" id="nm"></div>
 <div class="grid"><div class="stat"><b id="n"></b><span class="mute">Stamps</span></div><div class="stat"><b id="t"></b><span class="mute">Total points</span></div></div>
+<div id="hs"></div>
 <div id="sc"></div>
 <p class="mute" id="up"></p>
 <button id="back" type="button">Look up another</button>
@@ -66,6 +67,26 @@ fetch('student-data.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw ne
 var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quiz','Q'],['a','Activities','A'],['o','Oral / participation','O'],['j','Project','P']];
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 function of(a,b){return b!=null?a+' / '+b:String(a);}
+var SZ={1:'Small',3:'Medium',5:'Large'};
+function hDay(n){if(!n)return 'No date'; var y=Math.floor(n/10000),m=Math.floor(n/100)%100,d=n%100; return new Date(y,m-1,d).toLocaleDateString([], {weekday:'short',year:'numeric',month:'short',day:'numeric'});}
+function renderHist(h,bo){
+  var box=$('hs'); box.textContent=''; h=h||[];
+  var st=h.filter(function(e){return e[1]>0;}), us=h.filter(function(e){return e[1]<0;});
+  if(!st.length&&!us.length&&!bo)return;
+  var d=el('details','per'), sm=el('summary',null,'Stamps'), cnt={}, bits=[];
+  st.forEach(function(e){var k=SZ[e[1]]||(e[1]+' pts'); cnt[k]=(cnt[k]||0)+1;});
+  ['Large','Medium','Small'].concat(Object.keys(cnt).filter(function(k){return !/^(Large|Medium|Small)$/.test(k);})).forEach(function(k){if(cnt[k])bits.push(cnt[k]+' '+k);});
+  if(bits.length)sm.appendChild(el('span','chip',bits.join(' \u00b7 ')));
+  d.appendChild(sm);
+  h.forEach(function(e){
+    var row=el('div','crow'), v=e[1];
+    row.appendChild(el('b',null,v>0?((SZ[v]?SZ[v]+' stamp':'Stamp')+' +'+v):'Points used \u2212'+(-v)));
+    row.appendChild(el('span','mute',hDay(e[0])));
+    d.appendChild(row);
+  });
+  if(bo){var rb=el('div','crow'); rb.appendChild(el('b',null,'Bonus '+(bo>0?'+':'')+bo)); rb.appendChild(el('span','mute','added by your instructor')); d.appendChild(rb);}
+  box.appendChild(d);
+}
 function renderSc(list){
   var box=$('sc'); box.textContent='';
   (list||[]).forEach(function(sub){
@@ -107,7 +128,7 @@ $('f').onsubmit=function(ev){
     });
   }).then(function(pt){
     var r=JSON.parse(new TextDecoder().decode(pt));
-    renderSc(r.sc); $('nm').textContent=r.name; $('n').textContent=r.n; $('t').textContent=r.t;
+    renderHist(r.h,r.bo); renderSc(r.sc); $('nm').textContent=r.name; $('n').textContent=r.n; $('t').textContent=r.t;
     var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
     $('f').hidden=true; $('res').hidden=false;
   }).catch(function(){fail('Student ID, code or name not recognized. Check them and try again.');}).then(idle);

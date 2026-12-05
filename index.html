@@ -35,10 +35,11 @@ details.per summary{cursor:pointer;font-weight:600}
 
 <main>
 <h1>My Stamp Points</h1>
-<p class="mute">Enter your student ID and your first name.</p>
+<p class="mute">Enter your student ID, the code your instructor gave you, and your name.</p>
 <form id="f" class="card" autocomplete="off">
 <label for="sid">Student ID</label><input id="sid" required="" autocapitalize="characters">
-<label for="cd">First name</label><input id="cd" required="" autocapitalize="words" autocomplete="off">
+<label for="cd">Code</label><input id="cd" required="" autocapitalize="characters" autocomplete="off">
+<label for="nmi">Name</label><input id="nmi" required="" autocapitalize="words" autocomplete="off" placeholder="First name, last name or full name">
 <button id="go" type="submit" disabled="">Loading…</button>
 <div class="err" id="err" role="alert" hidden=""></div>
 </form>
@@ -93,10 +94,10 @@ function renderSc(list){
 }
 $('f').onsubmit=function(ev){
   ev.preventDefault(); if(!data)return;
-  var id=norm($('sid').value), cd=norm($('cd').value); $('err').hidden=true;
-  if(!id||!cd){fail('Enter both your student ID and your first name.');return;}
+  var id=norm($('sid').value), cd=norm($('cd').value), nn=norm($('nmi').value); $('err').hidden=true;
+  if(!id||!cd||!nn){fail('Enter your student ID, code and name.');return;}
   $('go').disabled=true; $('go').textContent='Checking…';
-  crypto.subtle.importKey('raw',enc.encode(id+'|'+cd),'PBKDF2',false,['deriveBits']).then(function(k){
+  crypto.subtle.importKey('raw',enc.encode(id+'|'+cd+'|'+nn),'PBKDF2',false,['deriveBits']).then(function(k){
     return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(data.salt),iterations:data.it,hash:'SHA-256'},k,384);
   }).then(function(bits){
     var rec=data.r[hex(bits.slice(0,16))]; if(!rec)throw new Error('nf');
@@ -109,9 +110,9 @@ $('f').onsubmit=function(ev){
     renderSc(r.sc); $('nm').textContent=r.name; $('n').textContent=r.n; $('t').textContent=r.t;
     var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
     $('f').hidden=true; $('res').hidden=false;
-  }).catch(function(){fail('Student ID or first name not recognized. Check them and try again.');}).then(idle);
+  }).catch(function(){fail('Student ID, code or name not recognized. Check them and try again.');}).then(idle);
 };
-$('back').onclick=function(){$('sid').value='';$('cd').value='';$('res').hidden=true;$('f').hidden=false;};
+$('back').onclick=function(){$('sid').value='';$('cd').value='';$('nmi').value='';$('res').hidden=true;$('f').hidden=false;};
 })();
 </script>
 
